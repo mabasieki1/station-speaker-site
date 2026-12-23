@@ -1230,7 +1230,7 @@
       const icons = ['map', 'train-front', 'building-2', 'route', 'map-pin'];
       const iconName = icons[level] || 'folder';
 
-      const tilesHtml = list.map(item => {
+      const tilesHtml = list.map((item, index) => {
         const spkCount = countSpeakersInNode(item, level);
         const childCount = level === 0 ? (item.types || []).length
           : level === 1 ? (item.companies || []).length
@@ -1240,8 +1240,13 @@
         const subText = level === 4 ? `${spkCount} 枚のスピーカー画像` : `${childCount} 項目 / ${spkCount} 画像`;
 
         const adminActionsHtml = isAdmin ? `
-        ` : '';
           <div class="flex items-center gap-1">
+            <button type="button" onclick="event.stopPropagation(); moveNode(${index}, -1)" class="p-1.5 bg-black/35 hover:bg-black/65 transition-colors disabled:opacity-30" title="左へ移動" ${index === 0 ? 'disabled' : ''}>
+              <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+            </button>
+            <button type="button" onclick="event.stopPropagation(); moveNode(${index}, 1)" class="p-1.5 bg-black/35 hover:bg-black/65 transition-colors disabled:opacity-30" title="右へ移動" ${index === list.length - 1 ? 'disabled' : ''}>
+              <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+            </button>
             <button type="button" onclick="event.stopPropagation(); openEditNodeModal('${item.id}')" class="p-1.5 bg-black/35 hover:bg-black/65 transition-colors" title="名前・色を変更">
               <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
             </button>
@@ -1547,6 +1552,21 @@
       });
     }
 
+    function moveNode(index, direction) {
+      if (!isAdmin) return;
+      const list = getCurrentLevelList();
+      if (!list) return;
+      const targetIndex = index + direction;
+      if (targetIndex < 0 || targetIndex >= list.length) return;
+
+      const temp = list[index];
+      list[index] = list[targetIndex];
+      list[targetIndex] = temp;
+
+      saveData();
+      renderView();
+    }
+
     function closeNodeModal() {
       document.getElementById('node-modal').classList.add('hidden');
       document.getElementById('node-modal').classList.remove('flex');
@@ -1632,9 +1652,38 @@
     function readSpeakerFile(file) {
       const reader = new FileReader();
       reader.onload = (ev) => {
-        uploadedSpeakerDataUrl = ev.target.result;
-        document.getElementById('spk-image-url').value = '';
-        showSpeakerPreview(uploadedSpeakerDataUrl);
+        const img = new Image();
+        img.onload = () => {
+          // localStorageの容量上限(約5MB)対策のため、長辺を最大900pxにリサイズしてJPEG圧縮
+          const maxSide = 900;
+          let { width, height } = img;
+          if (width > maxSide || height > maxSide) {
+            if (width >= height) {
+              height = Math.round((height * maxSide) / width);
+              width = maxSide;
+            } else {
+              width = Math.round((width * maxSide) / height);
+              height = maxSide;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+
+          // 画質0.72のJPEGとしてDataURL化（数十KB程度に軽量化）
+          uploadedSpeakerDataUrl = canvas.toDataURL('image/jpeg', 0.72);
+          document.getElementById('spk-image-url').value = '';
+          showSpeakerPreview(uploadedSpeakerDataUrl);
+        };
+        img.onerror = () => {
+          // 万が一デコードできない場合はそのまま読み込み
+          uploadedSpeakerDataUrl = ev.target.result;
+          document.getElementById('spk-image-url').value = '';
+          showSpeakerPreview(uploadedSpeakerDataUrl);
+        };
+        img.src = ev.target.result;
       };
       reader.readAsDataURL(file);
     }
@@ -1873,4 +1922,4 @@
     }
   </script>
 </body>
-</html>
+</html> 
