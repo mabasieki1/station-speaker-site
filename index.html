@@ -1240,20 +1240,6 @@
         const subText = level === 4 ? `${spkCount} 枚のスピーカー画像` : `${childCount} 項目 / ${spkCount} 画像`;
 
         const adminActionsHtml = isAdmin ? `
-          <div class="flex items-center gap-1">
-            <button type="button" onclick="event.stopPropagation(); moveNode(${index}, -1)" class="p-1.5 bg-black/35 hover:bg-black/65 transition-colors" title="左へ移動">
-              <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
-            </button>
-            <button type="button" onclick="event.stopPropagation(); moveNode(${index}, 1)" class="p-1.5 bg-black/35 hover:bg-black/65 transition-colors" title="右へ移動">
-              <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
-            </button>
-            <button type="button" onclick="event.stopPropagation(); openEditNodeModal('${item.id}')" class="p-1.5 bg-black/35 hover:bg-black/65 transition-colors" title="名前・色を変更">
-              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-            </button>
-            <button type="button" onclick="event.stopPropagation(); deleteNode('${item.id}')" class="p-1.5 bg-black/35 hover:bg-[#b91c1c] transition-colors" title="削除">
-              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-            </button>
-          </div>
         ` : '';
           <div class="flex items-center gap-1">
             <button type="button" onclick="event.stopPropagation(); openEditNodeModal('${item.id}')" class="p-1.5 bg-black/35 hover:bg-black/65 transition-colors" title="名前・色を変更">
