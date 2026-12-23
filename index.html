@@ -1,0 +1,1875 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>駅スピーカー画像アーカイブ - Modern UI</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    /* ============================================================
+       Windows 8.1 Modern UI (Metro UI) Core Styles
+       角丸なし・ドロップシャドウなしのフラットデザイン
+       （丸枠の「← 戻る」ボタンのみ例外的に円形を許可）
+       ============================================================ */
+    * {
+      box-sizing: border-box;
+      border-radius: 0px;
+      box-shadow: none;
+    }
+
+    :root {
+      --bg-base: #0b1622;        /* ダークネイビー/スレートベース */
+      --bg-surface: #122234;     /* 補助サーフェス */
+      --accent: #0072c6;         /* デフォルト: コバルトブルー */
+      --accent-dark: #004e98;
+      --tile-border: rgba(255, 255, 255, 0.55);
+      --metro-font: "Segoe UI", "Yu Gothic UI", "Meiryo", sans-serif;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      font-family: var(--metro-font);
+      background: linear-gradient(135deg, var(--bg-base) 0%, var(--bg-surface) 100%);
+      color: #ffffff;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    /* 背景の幾何学パターン（Windows 8.1 スタート画面風） */
+    .metro-bg-pattern {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.045;
+      background-image:
+        linear-gradient(30deg, #ffffff 12%, transparent 12.5%, transparent 87%, #ffffff 87.5%, #ffffff),
+        linear-gradient(150deg, #ffffff 12%, transparent 12.5%, transparent 87%, #ffffff 87.5%, #ffffff),
+        linear-gradient(30deg, #ffffff 12%, transparent 12.5%, transparent 87%, #ffffff 87.5%, #ffffff),
+        linear-gradient(150deg, #ffffff 12%, transparent 12.5%, transparent 87%, #ffffff 87.5%, #ffffff);
+      background-size: 80px 140px;
+      background-position: 0 0, 0 0, 40px 70px, 40px 70px;
+      z-index: 0;
+    }
+
+    /* Windows 8.1 丸枠の「← 戻る」ボタン */
+    .win8-back-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50% !important;
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      color: #ffffff;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
+      flex-shrink: 0;
+    }
+    .win8-back-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.2);
+    }
+    .win8-back-btn:active:not(:disabled) {
+      transform: scale(0.92);
+      background: #ffffff;
+      color: #111111;
+    }
+    .win8-back-btn:disabled {
+      opacity: 0.28;
+      cursor: default;
+    }
+
+    /* パンくずナビ */
+    .breadcrumb-item {
+      cursor: pointer;
+      opacity: 0.72;
+      transition: opacity 0.15s ease;
+      white-space: nowrap;
+    }
+    .breadcrumb-item:hover {
+      opacity: 1;
+      text-decoration: underline;
+    }
+    .breadcrumb-item.active {
+      opacity: 1;
+      font-weight: 600;
+      cursor: default;
+      text-decoration: none;
+    }
+
+    /* ページ遷移時のスライドインアニメーション */
+    @keyframes metroSlideIn {
+      0% {
+        opacity: 0;
+        transform: translateX(36px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+    .metro-view-enter {
+      animation: metroSlideIn 0.28s cubic-bezier(0.1, 0.9, 0.2, 1) forwards;
+    }
+
+    /* タイル共通 */
+    .metro-tile {
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: transform 0.12s cubic-bezier(0.2, 0, 0, 1), border-color 0.14s ease, filter 0.14s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px;
+      min-height: 136px;
+    }
+    .metro-tile:hover {
+      border-color: var(--tile-border);
+      z-index: 10;
+    }
+    .metro-tile:active {
+      transform: scale(0.95);
+      filter: brightness(0.9);
+    }
+
+    /* スピーカー画像用ライブタイル */
+    .speaker-tile {
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      border: 2px solid transparent;
+      background: #141c24;
+      transition: transform 0.12s cubic-bezier(0.2, 0, 0, 1), border-color 0.14s ease;
+      aspect-ratio: 4 / 3;
+    }
+    .speaker-tile:hover {
+      border-color: var(--tile-border);
+    }
+    .speaker-tile:active {
+      transform: scale(0.96);
+    }
+
+    .live-track {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .live-slide {
+      min-height: 100%;
+      width: 100%;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    /* タイル下部オーバーレイ */
+    .tile-overlay {
+      position: absolute;
+      inset-x: 0;
+      bottom: 0;
+      padding: 10px 12px;
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.5) 65%, transparent 100%);
+      pointer-events: none;
+    }
+
+    /* チャームバー（画面右端からスライドイン） */
+    #charm-hotspot {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 14px;
+      height: 100vh;
+      z-index: 90;
+    }
+    #charm-bar {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 96px;
+      height: 100vh;
+      background: #0d1117;
+      border-left: 1px solid rgba(255, 255, 255, 0.14);
+      z-index: 100;
+      transform: translateX(100%);
+      transition: transform 0.25s cubic-bezier(0.1, 0.9, 0.2, 1);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    #charm-bar.open {
+      transform: translateX(0);
+    }
+    .charm-btn {
+      width: 100%;
+      padding: 16px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: #ffffff;
+      font-size: 11px;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+    .charm-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    /* フライアウトパネル */
+    .metro-flyout {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 100%;
+      max-width: 420px;
+      height: 100vh;
+      background: #111820;
+      border-left: 1px solid rgba(255, 255, 255, 0.2);
+      z-index: 120;
+      transform: translateX(100%);
+      transition: transform 0.26s cubic-bezier(0.1, 0.9, 0.2, 1);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+    .metro-flyout.open {
+      transform: translateX(0);
+    }
+
+    /* フォーム要素 */
+    .metro-input, .metro-select, .metro-textarea {
+      width: 100%;
+      background: #ffffff;
+      color: #111111;
+      border: 2px solid #cbd5e1;
+      padding: 8px 10px;
+      font-size: 14px;
+      outline: none;
+      user-select: text;
+    }
+    .metro-input:focus, .metro-select:focus, .metro-textarea:focus {
+      border-color: var(--accent);
+    }
+    .metro-btn {
+      padding: 8px 18px;
+      font-size: 13px;
+      cursor: pointer;
+      border: 2px solid rgba(255, 255, 255, 0.65);
+      background: transparent;
+      color: #ffffff;
+      transition: background-color 0.15s ease;
+    }
+    .metro-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+    .metro-btn-primary {
+      background: var(--accent);
+      border-color: #ffffff;
+    }
+    .metro-btn-primary:hover {
+      filter: brightness(1.15);
+    }
+    .metro-btn-danger {
+      background: #b91c1c;
+      border-color: #fca5a5;
+    }
+    .metro-btn-danger:hover {
+      background: #dc2626;
+    }
+
+    /* ドロップゾーン */
+    .drop-zone.dragover {
+      background: rgba(255, 255, 255, 0.18);
+      border-color: #ffffff;
+    }
+
+    /* トースト通知 */
+    #toast-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 250;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .metro-toast {
+      background: #0d1117;
+      border-left: 4px solid var(--accent);
+      border-top: 1px solid rgba(255, 255, 255, 0.2);
+      border-right: 1px solid rgba(255, 255, 255, 0.2);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 12px 18px;
+      font-size: 13px;
+      min-width: 240px;
+      animation: metroSlideIn 0.2s ease forwards;
+    }
+
+    /* スクロールバー（フラット） */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.25);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.35);
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.6);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <div class="metro-bg-pattern"></div>
+
+  <!-- チャームバー呼び出しホットゾーン -->
+  <div id="charm-hotspot" title="右端にカーソルを合わせてチャームバーを表示"></div>
+
+  <!-- ヘッダー -->
+  <header class="relative z-20 px-5 md:px-12 pt-6 pb-3 flex flex-col gap-3">
+    <div class="flex items-center justify-between gap-4">
+      <!-- 左側: 丸枠戻るボタン & タイトル -->
+      <div class="flex items-center gap-4 min-w-0">
+        <button id="btn-back" class="win8-back-btn" onclick="goBack()" title="一つ上の階層へ戻る" disabled>
+          <i data-lucide="arrow-left" class="w-5 h-5"></i>
+        </button>
+        <div class="min-w-0">
+          <div id="level-label" class="text-[11px] uppercase tracking-widest text-white/65">階層 1 / 5</div>
+          <h1 id="page-title" class="text-2xl sm:text-3xl md:text-4xl font-light tracking-tight truncate">
+            駅スピーカー画像アーカイブ
+          </h1>
+        </div>
+      </div>
+
+      <!-- 右側: 操作ボタン & ユーザーアイコン -->
+      <div class="flex items-center gap-2 sm:gap-4 flex-shrink-0">
+        <!-- 管理者モード中のみ表示されるバッジ＆ロックボタン -->
+        <div id="admin-status-bar" class="hidden items-center gap-2 bg-[#ac193d] px-2.5 py-1 border border-white/40">
+          <i data-lucide="shield-check" class="w-4 h-4"></i>
+          <span class="text-xs font-semibold whitespace-nowrap">管理者モード中</span>
+          <button onclick="logoutAdmin()" class="ml-1 text-[11px] px-2 py-0.5 bg-black/30 hover:bg-black/50 border border-white/40 whitespace-nowrap" title="ロックして閲覧モードに戻る">
+            ロック
+          </button>
+        </div>
+
+        <button onclick="openFlyout('search-flyout')" class="p-2 hover:bg-white/15 transition-colors" title="横断検索">
+          <i data-lucide="search" class="w-5 h-5"></i>
+        </button>
+        <!-- 管理者モード時のみ表示 -->
+        <button id="btn-header-add" onclick="openAddModalForCurrentLevel()" class="hidden p-2 hover:bg-white/15 transition-colors items-center gap-1.5" title="現在の階層に追加">
+          <i data-lucide="plus" class="w-5 h-5"></i>
+          <span class="hidden sm:inline text-sm font-light">新規追加</span>
+        </button>
+        <button onclick="toggleCharmBar()" class="p-2 hover:bg-white/15 transition-colors" title="チャームバーを開く">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <div class="hidden md:flex items-center gap-2.5 pl-2 border-l border-white/20">
+          <div class="text-right leading-tight">
+            <div class="text-xs font-normal">Rail Audio</div>
+            <div class="text-[11px] text-white/60" id="header-stats">0 スピーカー</div>
+          </div>
+          <div class="w-9 h-9 bg-white/15 border border-white/35 flex items-center justify-center">
+            <i data-lucide="user" class="w-5 h-5"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- パンくずナビ -->
+    <nav id="breadcrumb-bar" class="flex items-center flex-wrap gap-1.5 text-xs md:text-sm pl-0 sm:pl-[58px] text-white/90" aria-label="パンくずリスト">
+      <!-- JSで動的生成 -->
+    </nav>
+  </header>
+
+  <!-- メインコンテンツエリア -->
+  <main class="relative z-10 flex-1 px-5 md:px-12 pb-10 pt-2 overflow-y-auto">
+    <div id="content-stage" class="metro-view-enter max-w-[1400px] mx-auto">
+      <!-- JSで現在の階層に応じたタイル群またはスピーカーギャラリーを描画 -->
+    </div>
+  </main>
+
+  <!-- フッターヒント -->
+  <footer class="relative z-10 px-5 md:px-12 py-2.5 border-t border-white/10 text-[11px] text-white/55 flex items-center justify-between">
+    <span>地方別 → 鉄道会社の種類 → 会社別 → 路線別 → 駅別 → スピーカー画像</span>
+    <span class="hidden sm:inline">画面右端にカーソルを合わせるかメニューでチャームバー表示</span>
+  </footer>
+
+  <!-- チャームバー -->
+  <aside id="charm-bar" aria-label="チャームバー">
+    <button class="charm-btn" onclick="openFlyout('search-flyout')">
+      <i data-lucide="search" class="w-6 h-6"></i>
+      <span>検索</span>
+    </button>
+    <button id="charm-btn-add" class="charm-btn hidden" onclick="openAddModalForCurrentLevel()">
+      <i data-lucide="plus-square" class="w-6 h-6"></i>
+      <span>新規追加</span>
+    </button>
+    <button class="charm-btn" onclick="openFlyout('theme-flyout')">
+      <i data-lucide="palette" class="w-6 h-6"></i>
+      <span>テーマ設定</span>
+    </button>
+    <button class="charm-btn" onclick="handleAdminCharmClick()">
+      <i data-lucide="shield" class="w-6 h-6"></i>
+      <span id="charm-admin-label">管理者モード</span>
+    </button>
+    <button id="charm-btn-backup" class="charm-btn hidden" onclick="openFlyout('backup-flyout')">
+      <i data-lucide="database" class="w-6 h-6"></i>
+      <span>保存・復元</span>
+    </button>
+    <button class="charm-btn" onclick="navigateToHome()">
+      <i data-lucide="home" class="w-6 h-6"></i>
+      <span>ホーム</span>
+    </button>
+    <button class="charm-btn mt-3 border-t border-white/10" onclick="closeCharmBar()">
+      <i data-lucide="x" class="w-5 h-5"></i>
+      <span>閉じる</span>
+    </button>
+  </aside>
+
+  <!-- フライアウト: 横断検索 -->
+  <div id="search-flyout" class="metro-flyout p-6">
+    <div class="flex items-center gap-3 mb-5">
+      <button onclick="closeAllFlyouts()" class="p-1 hover:bg-white/15"><i data-lucide="arrow-left" class="w-5 h-5"></i></button>
+      <h2 class="text-2xl font-light">横断検索</h2>
+    </div>
+    <p class="text-xs text-white/65 mb-3">駅名・路線名・会社名・メーカー・型番・メモを横断検索して直接ジャンプできます。</p>
+    <div class="flex gap-2 mb-5">
+      <input id="global-search-input" type="text" class="metro-input" placeholder="例: 馬橋, 常磐線, TOA, JVC..." oninput="runGlobalSearch()" />
+      <button onclick="clearGlobalSearch()" class="metro-btn px-3"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+    <div id="global-search-results" class="flex flex-col gap-2">
+      <!-- 検索結果 -->
+    </div>
+  </div>
+
+  <!-- フライアウト: テーマカラー -->
+  <div id="theme-flyout" class="metro-flyout p-6">
+    <div class="flex items-center gap-3 mb-5">
+      <button onclick="closeAllFlyouts()" class="p-1 hover:bg-white/15"><i data-lucide="arrow-left" class="w-5 h-5"></i></button>
+      <h2 class="text-2xl font-light">テーマカラー</h2>
+    </div>
+    <p class="text-xs text-white/65 mb-4">Windows 8.1 Modern UI のアクセントカラーを切り替えます。</p>
+    <div id="theme-grid" class="grid grid-cols-2 gap-3 mb-6">
+      <!-- JSでカラーパッチ生成 -->
+    </div>
+  </div>
+
+  <!-- フライアウト: バックアップ / 復元 -->
+  <div id="backup-flyout" class="metro-flyout p-6">
+    <div class="flex items-center gap-3 mb-5">
+      <button onclick="closeAllFlyouts()" class="p-1 hover:bg-white/15"><i data-lucide="arrow-left" class="w-5 h-5"></i></button>
+      <h2 class="text-2xl font-light">バックアップ・復元</h2>
+    </div>
+    <p class="text-xs text-white/70 mb-5 leading-relaxed">
+      登録した階層データ・スピーカー画像・メモをJSONファイルとして保存したり、復元したりできます。
+    </p>
+
+    <div class="flex flex-col gap-4">
+      <div class="p-4 bg-white/5 border border-white/15">
+        <div class="text-sm font-normal mb-2">エクスポート（保存）</div>
+        <p class="text-xs text-white/60 mb-3">現在の全データをJSON形式でダウンロードします。</p>
+        <button onclick="exportDataJson()" class="metro-btn metro-btn-primary w-full flex items-center justify-center gap-2">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>JSONをダウンロード</span>
+        </button>
+      </div>
+
+      <div class="p-4 bg-white/5 border border-white/15">
+        <div class="text-sm font-normal mb-2">インポート（復元）</div>
+        <p class="text-xs text-white/60 mb-3">保存したJSONファイルを読み込んでデータを復元します。</p>
+        <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" onchange="importDataJson(event)" />
+        <button onclick="document.getElementById('import-json-input').click()" class="metro-btn w-full flex items-center justify-center gap-2">
+          <i data-lucide="upload" class="w-4 h-4"></i>
+          <span>JSONファイルを選択</span>
+        </button>
+      </div>
+
+      <div class="p-4 bg-white/5 border border-white/15 mt-2">
+        <div class="text-sm font-normal mb-2">初期データにリセット</div>
+        <p class="text-xs text-white/60 mb-3">サンプルデータ（JR東日本・東武・近鉄・都営など）に戻します。</p>
+        <button onclick="openConfirmDialog('初期サンプルデータに戻しますか？現在の追加データは失われます。', resetToDefaultData)" class="metro-btn metro-btn-danger w-full flex items-center justify-center gap-2">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          <span>サンプルデータに戻す</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル: 階層項目追加（地方 / 種類 / 会社 / 路線 / 駅） -->
+  <div id="node-modal" class="fixed inset-0 bg-black/75 z-[140] hidden items-center justify-center p-4">
+    <div class="bg-[#111820] border-2 border-white/35 w-full max-w-md p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="node-modal-title" class="text-xl font-light">新規追加</h3>
+        <button onclick="closeNodeModal()" class="p-1 hover:bg-white/15"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="submitNodeForm(event)" class="flex flex-col gap-4">
+        <input type="hidden" id="node-edit-id" value="" />
+        <div>
+          <label id="node-name-label" class="block text-xs text-white/75 mb-1">名称 *</label>
+          <input id="node-name-input" type="text" class="metro-input" required placeholder="例: 松戸" />
+        </div>
+        <div>
+          <label class="block text-xs text-white/75 mb-1">タイルの色</label>
+          <select id="node-color-input" class="metro-select">
+            <option value="#0072c6">コバルトブルー</option>
+            <option value="#008299">ティール</option>
+            <option value="#008a00">エメラルドグリーン</option>
+            <option value="#d24726">オレンジ</option>
+            <option value="#5133ab">パープル</option>
+            <option value="#ac193d">クリムゾン</option>
+            <option value="#2672ec">ロイヤルブルー</option>
+            <option value="#8c0095">マゼンタ</option>
+            <option value="#334155">スレート</option>
+          </select>
+        </div>
+        <div class="flex justify-end gap-3 pt-2">
+          <button type="submit" id="node-submit-btn" class="metro-btn metro-btn-primary">追加する</button>
+          <button type="button" onclick="closeNodeModal()" class="metro-btn">キャンセル</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- モーダル: スピーカー画像 追加 / 編集 -->
+  <div id="speaker-modal" class="fixed inset-0 bg-black/80 z-[140] hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-[#111820] border-2 border-white/35 w-full max-w-lg p-6 my-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="speaker-modal-title" class="text-xl font-light">スピーカー画像を追加</h3>
+        <button onclick="closeSpeakerModal()" class="p-1 hover:bg-white/15"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="submitSpeakerForm(event)" class="flex flex-col gap-3.5">
+        <input type="hidden" id="spk-edit-id" value="" />
+
+        <!-- ドロップゾーン -->
+        <div id="spk-drop-zone" class="drop-zone border-2 border-dashed border-white/40 p-4 text-center cursor-pointer hover:bg-white/10 transition-colors" onclick="document.getElementById('spk-file-input').click()">
+          <i data-lucide="image-plus" class="w-7 h-7 mx-auto mb-1 text-white/75"></i>
+          <div class="text-xs text-white/80">画像をドラッグ＆ドロップ、またはクリックして選択 (Base64保存)</div>
+          <input id="spk-file-input" type="file" accept="image/*" class="hidden" onchange="handleSpeakerFileSelect(event)" />
+        </div>
+
+        <div>
+          <label class="block text-xs text-white/75 mb-1">または 画像URL</label>
+          <input id="spk-image-url" type="url" class="metro-input" placeholder="https://example.com/speaker.jpg" oninput="updateSpeakerPreview()" />
+        </div>
+
+        <div id="spk-preview-box" class="hidden w-full h-36 bg-black/60 border border-white/25 overflow-hidden flex items-center justify-center">
+          <img id="spk-preview-img" src="" alt="プレビュー" class="w-full h-full object-contain" />
+        </div>
+
+        <div>
+          <label class="block text-xs text-white/75 mb-1">タイトル（設置箇所など） *</label>
+          <input id="spk-title" type="text" class="metro-input" required placeholder="例: 1・2番線 階段付近" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-white/75 mb-1">メーカー</label>
+            <input id="spk-maker" type="text" class="metro-input" placeholder="例: TOA, JVC, UNI-PEX, 三菱電機" list="maker-list" />
+            <datalist id="maker-list">
+              <option value="TOA"></option>
+              <option value="JVC"></option>
+              <option value="UNI-PEX"></option>
+              <option value="三菱電機"></option>
+              <option value="National"></option>
+              <option value="Panasonic"></option>
+              <option value="RAMSA"></option>
+            </datalist>
+          </div>
+          <div>
+            <label class="block text-xs text-white/75 mb-1">型番</label>
+            <input id="spk-model" type="text" class="metro-input" placeholder="例: CS-153, SC-715A" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs text-white/75 mb-1">設置ホーム・位置</label>
+          <input id="spk-location" type="text" class="metro-input" placeholder="例: 1番線 東京方エスカレーター横" />
+        </div>
+
+        <div>
+          <label class="block text-xs text-white/75 mb-1">メモ</label>
+          <textarea id="spk-notes" class="metro-textarea" rows="3" placeholder="音色・更新時期・気づいたことなど..."></textarea>
+        </div>
+
+        <div class="flex justify-end gap-3 pt-2">
+          <button type="submit" class="metro-btn metro-btn-primary">保存する</button>
+          <button type="button" onclick="closeSpeakerModal()" class="metro-btn">キャンセル</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- モーダル: 管理者モード ログイン（パスコード認証） -->
+  <div id="admin-login-modal" class="fixed inset-0 bg-black/80 z-[170] hidden items-center justify-center p-4">
+    <div class="bg-[#111820] border-2 border-white/40 w-full max-w-sm p-6">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <i data-lucide="shield" class="w-5 h-5 text-sky-400"></i>
+          <h3 class="text-xl font-light">管理者モード</h3>
+        </div>
+        <button onclick="closeAdminLoginModal()" class="p-1 hover:bg-white/15"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-xs text-white/75 mb-4 leading-relaxed">
+        追加・編集・削除・JSONエクスポートを行うには管理者パスコードを入力してください。
+      </p>
+      <form onsubmit="submitAdminLogin(event)" class="flex flex-col gap-3">
+        <input id="admin-passcode-input" type="password" class="metro-input" placeholder="パスコードを入力" autocomplete="off" required />
+        <div id="admin-login-error" class="hidden text-xs text-rose-400">パスコードが正しくありません。</div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="submit" class="metro-btn metro-btn-primary">ロック解除</button>
+          <button type="button" onclick="closeAdminLoginModal()" class="metro-btn">キャンセル</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 全画面ライトボックス / 詳細ビュー -->
+  <div id="lightbox-modal" class="fixed inset-0 bg-black/95 z-[160] hidden flex-col">
+    <div class="flex items-center justify-between px-5 md:px-12 py-4 border-b border-white/15">
+      <div class="flex items-center gap-3 min-w-0">
+        <button onclick="closeLightbox()" class="win8-back-btn" title="閉じる">
+          <i data-lucide="arrow-left" class="w-5 h-5"></i>
+        </button>
+        <div class="min-w-0">
+          <div id="lb-subtitle" class="text-[11px] uppercase tracking-widest text-white/60 truncate"></div>
+          <h2 id="lb-title" class="text-xl md:text-2xl font-light truncate"></h2>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 flex-shrink-0">
+        <!-- 管理者モード時のみ表示 -->
+        <button id="lb-btn-edit" onclick="editLightboxSpeaker()" class="hidden metro-btn items-center gap-1.5 text-xs px-3 py-2">
+          <i data-lucide="pencil" class="w-4 h-4"></i>
+          <span>編集</span>
+        </button>
+        <button id="lb-btn-delete" onclick="deleteLightboxSpeaker()" class="hidden metro-btn metro-btn-danger items-center gap-1.5 text-xs px-3 py-2">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+          <span>削除</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="flex-1 overflow-y-auto p-5 md:p-12 flex flex-col lg:flex-row gap-8 max-w-[1400px] w-full mx-auto">
+      <div id="lb-image-wrap" class="w-full lg:w-3/5 bg-[#0a0f14] border border-white/20 flex items-center justify-center aspect-[4/3] overflow-hidden">
+      </div>
+      <div class="w-full lg:w-2/5 flex flex-col gap-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-white/10 p-4">
+            <div class="text-[11px] text-white/60 mb-1">メーカー</div>
+            <div id="lb-maker" class="text-lg font-light"></div>
+          </div>
+          <div class="bg-white/10 p-4">
+            <div class="text-[11px] text-white/60 mb-1">型番</div>
+            <div id="lb-model" class="text-lg font-light"></div>
+          </div>
+        </div>
+        <div class="bg-white/10 p-4">
+          <div class="text-[11px] text-white/60 mb-1">設置ホーム・位置</div>
+          <div id="lb-location" class="text-sm font-normal"></div>
+        </div>
+        <div class="bg-white/10 p-4 flex-1">
+          <div class="text-[11px] text-white/60 mb-2">メモ</div>
+          <p id="lb-notes" class="text-sm leading-relaxed text-white/90 whitespace-pre-wrap"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 確認ダイアログ（confirm()不使用） -->
+  <div id="confirm-modal" class="fixed inset-0 bg-black/80 z-[200] hidden items-center justify-center p-4">
+    <div class="bg-[#111820] border-2 border-white/40 max-w-sm w-full p-6">
+      <h3 class="text-lg font-light mb-2">確認</h3>
+      <p id="confirm-message" class="text-sm text-white/80 mb-6"></p>
+      <div class="flex justify-end gap-3">
+        <button id="confirm-ok-btn" class="metro-btn metro-btn-danger">実行する</button>
+        <button onclick="closeConfirmDialog()" class="metro-btn">キャンセル</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast-container"></div>
+
+  <script>
+    /* =========================================================================
+       管理者モード パスコード設定
+       ※ 公開前に必ずご自身の好きなパスコードに変更してください。
+       ========================================================================= */
+    const ADMIN_PASSCODE = "2026";
+
+    /* =========================================================================
+       テーマカラー定義
+       ========================================================================= */
+    const THEMES = [
+      { id: 'cobalt', name: 'コバルトブルー', accent: '#0072c6', bg: '#0b1622', surface: '#122234' },
+      { id: 'teal', name: 'ティール', accent: '#008299', bg: '#061a1e', surface: '#0b2c33' },
+      { id: 'emerald', name: 'エメラルド', accent: '#008a00', bg: '#071a12', surface: '#0d2e20' },
+      { id: 'purple', name: 'パープル', accent: '#5133ab', bg: '#130d24', surface: '#1f163b' },
+      { id: 'magenta', name: 'マゼンタ', accent: '#8c0095', bg: '#1f0b21', surface: '#331236' },
+      { id: 'orange', name: 'オレンジ', accent: '#d24726', bg: '#1e100b', surface: '#301911' },
+      { id: 'dark', name: 'ダークスレート', accent: '#334155', bg: '#090d12', surface: '#131a24' }
+    ];
+
+    const STORAGE_KEY_DATA = 'win81_station_speaker_archive_v2';
+    const STORAGE_KEY_THEME = 'win81_station_speaker_theme_v1';
+
+    /* =========================================================================
+       駅スピーカー用 SVGイラスト生成（画像未登録時のプレースホルダー）
+       ========================================================================= */
+    function generateStationSpeakerSVG(maker, bgColor = '#1b2632') {
+      const label = (maker || 'SPEAKER').toUpperCase().slice(0, 10);
+      return `
+        <svg viewBox="0 0 320 240" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+          <rect width="320" height="240" fill="${bgColor}"/>
+          <!-- 天井マウントポール -->
+          <rect x="155" y="0" width="10" height="62" fill="#475569"/>
+          <rect x="132" y="54" width="56" height="8" fill="#64748b"/>
+          <!-- 駅ボックス/ワイドホーン スピーカー本体 -->
+          <polygon points="82,72 238,72 252,168 68,168" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>
+          <rect x="86" y="86" width="148" height="68" fill="#1e293b"/>
+          <!-- グリルメッシュ線 -->
+          <g stroke="#475569" stroke-width="1.5">
+            <line x1="86" y1="98" x2="234" y2="98"/>
+            <line x1="86" y1="110" x2="234" y2="110"/>
+            <line x1="86" y1="122" x2="234" y2="122"/>
+            <line x1="86" y1="134" x2="234" y2="134"/>
+            <line x1="86" y1="146" x2="234" y2="146"/>
+          </g>
+          <!-- メーカー銘板 -->
+          <rect x="122" y="156" width="76" height="10" fill="#0f172a"/>
+          <text x="160" y="164" text-anchor="middle" fill="#cbd5e1" font-size="7" font-family="Segoe UI, sans-serif" letter-spacing="1">${escapeHtml(label)}</text>
+          <!-- ホーム案内風ライン -->
+          <rect x="0" y="218" width="320" height="22" fill="rgba(0,0,0,0.35)"/>
+          <rect x="16" y="227" width="84" height="4" fill="#38bdf8"/>
+        </svg>
+      `;
+    }
+
+    /* =========================================================================
+       初期サンプルデータ（5階層構造）
+       regions -> types -> companies -> lines -> stations -> speakers
+       ========================================================================= */
+    function createDefaultData() {
+      return {
+        regions: [
+          {
+            id: 'reg-kanto', name: '関東', color: '#0072c6',
+            types: [
+              {
+                id: 'type-kanto-jr', name: 'JR', color: '#008a00',
+                companies: [
+                  {
+                    id: 'co-jreast', name: 'JR東日本', color: '#008a00',
+                    lines: [
+                      {
+                        id: 'line-joban', name: '常磐線', color: '#00704a',
+                        stations: [
+                          {
+                            id: 'sta-mabashi', name: '馬橋', color: '#008299',
+                            speakers: [
+                              {
+                                id: 'spk-1',
+                                title: '1・2番線 階段付近',
+                                maker: 'JVC',
+                                model: 'PS-S222P',
+                                location: '1・2番線 中央階段横',
+                                notes: '常磐線各駅停車ホーム。ATOS放送が明瞭に聞こえるワイドレンジ型。',
+                                imageUrl: ''
+                              },
+                              {
+                                id: 'spk-2',
+                                title: '2番線 取手寄り天井',
+                                maker: 'TOA',
+                                model: 'CS-153',
+                                location: '2番線 8号車乗車口付近',
+                                notes: '防滴型ワイドホーンスピーカー。ホーム端までよく通る音色。',
+                                imageUrl: ''
+                              }
+                            ]
+                          },
+                          {
+                            id: 'sta-matsudo', name: '松戸', color: '#0072c6',
+                            speakers: [
+                              {
+                                id: 'spk-3',
+                                title: '3・4番線 ホーム中央',
+                                maker: 'UNI-PEX',
+                                model: 'SC-715A',
+                                location: '3番線 上野寄りエスカレーター付近',
+                                notes: '中音域が強調された案内放送向けの定番ホーン。',
+                                imageUrl: ''
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        id: 'line-keiyo', name: '京葉線', color: '#c9242f',
+                        stations: [
+                          {
+                            id: 'sta-maihama', name: '舞浜', color: '#d24726',
+                            speakers: [
+                              {
+                                id: 'spk-4',
+                                title: '1番線 蘇我方ホーム',
+                                maker: 'TOA',
+                                model: 'BS-34T',
+                                location: '1番線 南口階段付近',
+                                notes: '屋外ホーム設置のため耐候性タイプ。発車メロディが綺麗に響く。',
+                                imageUrl: ''
+                              }
+                            ]
+                          },
+                          {
+                            id: 'sta-shinkiba', name: '新木場', color: '#008299',
+                            speakers: [
+                              {
+                                id: 'spk-5',
+                                title: '2番線 東京方面コンコース',
+                                maker: 'National',
+                                model: 'WS-4430',
+                                location: '高架下エスカレーター降り口',
+                                notes: '年代物のボックス型スピーカー。柔らかい音質が特徴。',
+                                imageUrl: ''
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                id: 'type-kanto-major', name: '大手私鉄', color: '#2672ec',
+                companies: [
+                  {
+                    id: 'co-tobu', name: '東武鉄道', color: '#0f62fe',
+                    lines: [
+                      {
+                        id: 'line-skytree', name: '東武スカイツリーライン', color: '#0067c0',
+                        stations: [
+                          {
+                            id: 'sta-kitasenju', name: '北千住', color: '#5133ab',
+                            speakers: [
+                              {
+                                id: 'spk-6',
+                                title: '1階 浅草方面ホーム',
+                                maker: '三菱電機',
+                                model: 'AS-150H',
+                                location: '1番線 階段下',
+                                notes: '東武駅で見かける標準的なホーン型。明瞭度が高い。',
+                                imageUrl: ''
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                id: 'type-kanto-semi', name: '準大手・中小私鉄', color: '#d24726',
+                companies: []
+              },
+              {
+                id: 'type-kanto-subway', name: '地下鉄・公営', color: '#008299',
+                companies: [
+                  {
+                    id: 'co-toei', name: '都営地下鉄', color: '#009944',
+                    lines: [
+                      {
+                        id: 'line-shinjuku', name: '都営新宿線', color: '#b0bf1e',
+                        stations: [
+                          {
+                            id: 'sta-jinbocho', name: '神保町', color: '#6b7c12',
+                            speakers: [
+                              {
+                                id: 'spk-7',
+                                title: '1番線 新宿方面ホーム天井',
+                                maker: 'TOA',
+                                model: 'PC-1867',
+                                location: '地下ホーム中央 天井埋込',
+                                notes: '地下鉄ならではの天井埋込型スピーカー。反響を抑えた配置。',
+                                imageUrl: ''
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    id: 'co-tokyometro', name: '東京メトロ', color: '#00a0e9',
+                    lines: []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            id: 'reg-kinki', name: '近畿', color: '#ac193d',
+            types: [
+              {
+                id: 'type-kinki-major', name: '大手私鉄', color: '#ac193d',
+                companies: [
+                  {
+                    id: 'co-kintetsu', name: '近畿日本鉄道', color: '#c41e3a',
+                    lines: [
+                      {
+                        id: 'line-kintetsu-osaka', name: '近鉄大阪線', color: '#0072c6',
+                        stations: [
+                          {
+                            id: 'sta-tsuruhashi', name: '鶴橋', color: '#d24726',
+                            speakers: [
+                              {
+                                id: 'spk-8',
+                                title: '1番線 伊勢志摩方面ホーム',
+                                maker: 'JVC',
+                                model: 'SB-H206',
+                                location: '1番線 特急乗車位置付近',
+                                notes: '近鉄標準のワイドホーン。メロディと案内放送の抜けが良い。',
+                                imageUrl: ''
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              { id: 'type-kinki-jr', name: 'JR', color: '#0072c6', companies: [] }
+            ]
+          },
+          { id: 'reg-chubu', name: '中部', color: '#d24726', types: [] },
+          { id: 'reg-hokkaido', name: '北海道', color: '#008299', types: [] },
+          { id: 'reg-tohoku', name: '東北', color: '#008a00', types: [] },
+          { id: 'reg-chugoku', name: '中国', color: '#5133ab', types: [] },
+          { id: 'reg-shikoku', name: '四国', color: '#8c0095', types: [] },
+          { id: 'reg-kyushu', name: '九州・沖縄', color: '#2672ec', types: [] }
+        ]
+      };
+    }
+
+    /* =========================================================================
+       アプリケーション状態
+       path配列: [regionId, typeId, companyId, lineId, stationId]
+       ========================================================================= */
+    let archiveData = null;
+    let navPath = []; // 例: [] = 地方一覧, ['reg-kanto'] = 種類一覧, ...
+    let currentSpeakersSlideTimers = [];
+    let uploadedSpeakerDataUrl = '';
+    let activeLightboxSpeakerId = null;
+    let confirmCallback = null;
+    let isAdmin = false; // デフォルトは完全な読み取り専用（閲覧モード）
+
+    /* =========================================================================
+       初期化
+       ========================================================================= */
+    document.addEventListener('DOMContentLoaded', () => {
+      loadTheme();
+      loadData();
+      renderThemeGrid();
+      updateAdminUI();
+      renderView();
+      setupEvents();
+      lucide.createIcons();
+    });
+
+    /* =========================================================================
+       管理者モード（パスコード認証・UI切替）
+       ========================================================================= */
+    function handleAdminCharmClick() {
+      closeCharmBar();
+      if (isAdmin) {
+        openFlyout('backup-flyout');
+      } else {
+        openAdminLoginModal();
+      }
+    }
+
+    function openAdminLoginModal() {
+      document.getElementById('admin-passcode-input').value = '';
+      document.getElementById('admin-login-error').classList.add('hidden');
+      document.getElementById('admin-login-modal').classList.remove('hidden');
+      document.getElementById('admin-login-modal').classList.add('flex');
+      setTimeout(() => document.getElementById('admin-passcode-input').focus(), 100);
+    }
+
+    function closeAdminLoginModal() {
+      document.getElementById('admin-login-modal').classList.add('hidden');
+      document.getElementById('admin-login-modal').classList.remove('flex');
+    }
+
+    function submitAdminLogin(e) {
+      e.preventDefault();
+      const input = document.getElementById('admin-passcode-input').value;
+      if (input === ADMIN_PASSCODE) {
+        isAdmin = true;
+        closeAdminLoginModal();
+        updateAdminUI();
+        renderView();
+        showToast('管理者モードを解除しました。追加・編集が可能です。');
+      } else {
+        document.getElementById('admin-login-error').classList.remove('hidden');
+      }
+    }
+
+    function logoutAdmin() {
+      isAdmin = false;
+      closeAllFlyouts();
+      closeNodeModal();
+      closeSpeakerModal();
+      updateAdminUI();
+      renderView();
+      showToast('ロックして閲覧専用モードに戻りました。');
+    }
+
+    function updateAdminUI() {
+      const statusBar = document.getElementById('admin-status-bar');
+      const headerAdd = document.getElementById('btn-header-add');
+      const charmAdd = document.getElementById('charm-btn-add');
+      const charmBackup = document.getElementById('charm-btn-backup');
+      const charmAdminLabel = document.getElementById('charm-admin-label');
+      const lbEdit = document.getElementById('lb-btn-edit');
+      const lbDelete = document.getElementById('lb-btn-delete');
+
+      if (isAdmin) {
+        statusBar.classList.remove('hidden'); statusBar.classList.add('flex');
+        headerAdd.classList.remove('hidden'); headerAdd.classList.add('flex');
+        charmAdd.classList.remove('hidden');
+        charmBackup.classList.remove('hidden');
+        charmAdminLabel.textContent = 'データ管理';
+        lbEdit.classList.remove('hidden'); lbEdit.classList.add('flex');
+        lbDelete.classList.remove('hidden'); lbDelete.classList.add('flex');
+      } else {
+        statusBar.classList.add('hidden'); statusBar.classList.remove('flex');
+        headerAdd.classList.add('hidden'); headerAdd.classList.remove('flex');
+        charmAdd.classList.add('hidden');
+        charmBackup.classList.add('hidden');
+        charmAdminLabel.textContent = '管理者モード';
+        lbEdit.classList.add('hidden'); lbEdit.classList.remove('flex');
+        lbDelete.classList.add('hidden'); lbDelete.classList.remove('flex');
+      }
+    }
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_DATA);
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (parsed && Array.isArray(parsed.regions)) {
+          archiveData = parsed;
+        } else {
+          archiveData = createDefaultData();
+        }
+      } catch (e) {
+        archiveData = createDefaultData();
+      }
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(archiveData));
+      } catch (e) {
+        showToast('保存容量の上限に達しました。画像サイズを小さくしてください。');
+      }
+    }
+
+    function loadTheme() {
+      const id = localStorage.getItem(STORAGE_KEY_THEME) || 'cobalt';
+      applyTheme(id, false);
+    }
+
+    function applyTheme(id, notify = true) {
+      const t = THEMES.find(x => x.id === id) || THEMES[0];
+      document.documentElement.style.setProperty('--accent', t.accent);
+      document.documentElement.style.setProperty('--bg-base', t.bg);
+      document.documentElement.style.setProperty('--bg-surface', t.surface);
+      localStorage.setItem(STORAGE_KEY_THEME, t.id);
+      if (notify) showToast(`テーマを「${t.name}」に変更しました`);
+    }
+
+    function renderThemeGrid() {
+      const grid = document.getElementById('theme-grid');
+      grid.innerHTML = THEMES.map(t => `
+        <button onclick="applyTheme('${t.id}')" class="p-3 border border-white/25 hover:border-white flex flex-col gap-2 text-left transition-transform active:scale-95" style="background: ${t.bg};">
+          <div class="w-full h-7" style="background: ${t.accent};"></div>
+          <span class="text-xs">${t.name}</span>
+        </button>
+      `).join('');
+    }
+
+    /* =========================================================================
+       階層解決ヘルパー
+       ========================================================================= */
+    function resolveContext() {
+      const [regId, typeId, compId, lineId, staId] = navPath;
+      const region = regId ? archiveData.regions.find(r => r.id === regId) : null;
+      const type = region && typeId ? region.types.find(t => t.id === typeId) : null;
+      const company = type && compId ? type.companies.find(c => c.id === compId) : null;
+      const line = company && lineId ? company.lines.find(l => l.id === lineId) : null;
+      const station = line && staId ? line.stations.find(s => s.id === staId) : null;
+      return { region, type, company, line, station };
+    }
+
+    function countTotalSpeakers() {
+      let total = 0;
+      archiveData.regions.forEach(r =>
+        (r.types || []).forEach(t =>
+          (t.companies || []).forEach(c =>
+            (c.lines || []).forEach(l =>
+              (l.stations || []).forEach(s => total += (s.speakers || []).length)
+            )
+          )
+        )
+      );
+      return total;
+    }
+
+    function countSpeakersInNode(node, level) {
+      let count = 0;
+      if (level === 0) {
+        (node.types || []).forEach(t => count += countSpeakersInNode(t, 1));
+      } else if (level === 1) {
+        (node.companies || []).forEach(c => count += countSpeakersInNode(c, 2));
+      } else if (level === 2) {
+        (node.lines || []).forEach(l => count += countSpeakersInNode(l, 3));
+      } else if (level === 3) {
+        (node.stations || []).forEach(s => count += (s.speakers || []).length);
+      } else if (level === 4) {
+        count = (node.speakers || []).length;
+      }
+      return count;
+    }
+
+    /* =========================================================================
+       ビュー描画（5階層タイル & 駅スピーカーギャラリー）
+       ========================================================================= */
+    function renderView() {
+      currentSpeakersSlideTimers.forEach(clearInterval);
+      currentSpeakersSlideTimers = [];
+
+      const level = navPath.length;
+      const ctx = resolveContext();
+      const stage = document.getElementById('content-stage');
+      const backBtn = document.getElementById('btn-back');
+      const titleEl = document.getElementById('page-title');
+      const levelLabel = document.getElementById('level-label');
+
+      backBtn.disabled = level === 0;
+      document.getElementById('header-stats').textContent = `${countTotalSpeakers()} スピーカー`;
+
+      // パンくずナビ描画
+      renderBreadcrumbs(ctx);
+
+      // 遷移アニメーション再発火
+      stage.classList.remove('metro-view-enter');
+      void stage.offsetWidth;
+      stage.classList.add('metro-view-enter');
+
+      if (level === 0) {
+        levelLabel.textContent = '階層 1 / 5 : 地方別';
+        titleEl.textContent = '駅スピーカー画像アーカイブ';
+        renderTileGrid(stage, archiveData.regions, 0, '地方');
+      } else if (level === 1) {
+        levelLabel.textContent = '階層 2 / 5 : 鉄道会社の種類';
+        titleEl.textContent = ctx.region.name;
+        renderTileGrid(stage, ctx.region.types, 1, '鉄道会社の種類');
+      } else if (level === 2) {
+        levelLabel.textContent = '階層 3 / 5 : 会社別';
+        titleEl.textContent = `${ctx.region.name} / ${ctx.type.name}`;
+        renderTileGrid(stage, ctx.type.companies, 2, '鉄道会社');
+      } else if (level === 3) {
+        levelLabel.textContent = '階層 4 / 5 : 路線別';
+        titleEl.textContent = ctx.company.name;
+        renderTileGrid(stage, ctx.company.lines, 3, '路線');
+      } else if (level === 4) {
+        levelLabel.textContent = '階層 5 / 5 : 駅別';
+        titleEl.textContent = ctx.line.name;
+        renderTileGrid(stage, ctx.line.stations, 4, '駅');
+      } else if (level === 5) {
+        levelLabel.textContent = 'スピーカー画像ギャラリー';
+        titleEl.textContent = `${ctx.station.name} 駅`;
+        renderStationGallery(stage, ctx.station);
+      }
+
+      lucide.createIcons();
+    }
+
+    function renderBreadcrumbs(ctx) {
+      const bar = document.getElementById('breadcrumb-bar');
+      const crumbs = [{ label: 'ホーム', depth: 0 }];
+      if (ctx.region) crumbs.push({ label: ctx.region.name, depth: 1 });
+      if (ctx.type) crumbs.push({ label: ctx.type.name, depth: 2 });
+      if (ctx.company) crumbs.push({ label: ctx.company.name, depth: 3 });
+      if (ctx.line) crumbs.push({ label: ctx.line.name, depth: 4 });
+      if (ctx.station) crumbs.push({ label: ctx.station.name, depth: 5 });
+
+      bar.innerHTML = crumbs.map((c, idx) => {
+        const isLast = idx === crumbs.length - 1;
+        const sep = idx > 0 ? `<span class="opacity-45 select-none">&gt;</span>` : '';
+        return `${sep}<button class="breadcrumb-item ${isLast ? 'active' : ''}" onclick="navigateToDepth(${c.depth})">${escapeHtml(c.label)}</button>`;
+      }).join('');
+    }
+
+    function renderTileGrid(container, list, level, itemLabel) {
+      const icons = ['map', 'train-front', 'building-2', 'route', 'map-pin'];
+      const iconName = icons[level] || 'folder';
+
+      const tilesHtml = list.map(item => {
+        const spkCount = countSpeakersInNode(item, level);
+        const childCount = level === 0 ? (item.types || []).length
+          : level === 1 ? (item.companies || []).length
+          : level === 2 ? (item.lines || []).length
+          : level === 3 ? (item.stations || []).length
+          : (item.speakers || []).length;
+        const subText = level === 4 ? `${spkCount} 枚のスピーカー画像` : `${childCount} 項目 / ${spkCount} 画像`;
+
+        const adminActionsHtml = isAdmin ? `
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="event.stopPropagation(); openEditNodeModal('${item.id}')" class="p-1.5 bg-black/35 hover:bg-black/65 transition-colors" title="名前・色を変更">
+              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+            </button>
+            <button type="button" onclick="event.stopPropagation(); deleteNode('${item.id}')" class="p-1.5 bg-black/35 hover:bg-[#b91c1c] transition-colors" title="削除">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        ` : '';
+
+        return `
+          <div class="metro-tile" style="background: ${item.color || 'var(--accent)'};" onclick="enterNode('${item.id}')">
+            <div class="flex items-start justify-between">
+              <i data-lucide="${iconName}" class="w-8 h-8 opacity-85"></i>
+              <div class="flex items-center gap-1.5">
+                ${adminActionsHtml}
+                <span class="text-xs px-2 py-0.5 bg-black/25">${spkCount}</span>
+              </div>
+            </div>
+            <div>
+              <div class="text-xl font-light tracking-tight leading-snug truncate">${escapeHtml(item.name)}</div>
+              <div class="text-[11px] text-white/80 mt-0.5">${subText}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const addTileHtml = isAdmin ? `
+        <div class="metro-tile bg-white/10 border-2 border-dashed border-white/35 hover:bg-white/15" onclick="openAddModalForCurrentLevel()">
+          <div class="flex items-start justify-between">
+            <i data-lucide="plus" class="w-8 h-8 text-white/85"></i>
+          </div>
+          <div>
+            <div class="text-lg font-light">新規${itemLabel}を追加</div>
+            <div class="text-[11px] text-white/65">クリックしてタイルを作成</div>
+          </div>
+        </div>
+      ` : '';
+
+      container.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 mt-3">
+          ${tilesHtml}
+          ${addTileHtml}
+        </div>
+      `;
+    }
+
+    function renderStationGallery(container, station) {
+      const speakers = station.speakers || [];
+
+      const speakerTiles = speakers.map((spk, idx) => {
+        const media = spk.imageUrl
+          ? `<img src="${spk.imageUrl}" alt="${escapeHtml(spk.title)}" class="w-full h-full object-cover" onerror="this.style.display='none'" />`
+          : generateStationSpeakerSVG(spk.maker, '#1a2634');
+
+        return `
+          <article class="speaker-tile" onclick="openLightbox('${spk.id}')" data-live-idx="${idx}">
+            <div class="live-track">
+              <!-- スライド1: 写真/イラスト -->
+              <div class="live-slide">
+                ${media}
+                <div class="tile-overlay">
+                  <div class="text-[10px] uppercase tracking-wider text-white/75">${escapeHtml(spk.maker || 'メーカー不明')} ${escapeHtml(spk.model || '')}</div>
+                  <div class="text-sm font-normal truncate">${escapeHtml(spk.title)}</div>
+                </div>
+              </div>
+              <!-- スライド2: 詳細情報 -->
+              <div class="live-slide p-4 flex flex-col justify-between" style="background: var(--accent);">
+                <div>
+                  <div class="text-[10px] uppercase tracking-widest text-white/75 mb-1">${escapeHtml(spk.maker || 'SPEAKER')} / ${escapeHtml(spk.model || '型番未登録')}</div>
+                  <div class="text-base font-light mb-2">${escapeHtml(spk.title)}</div>
+                  <p class="text-xs text-white/90 line-clamp-3 leading-relaxed">${escapeHtml(spk.notes || 'メモは登録されていません。')}</p>
+                </div>
+                <div class="text-[11px] text-white/80 truncate">${escapeHtml(spk.location || '位置未登録')}</div>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      const addTile = isAdmin ? `
+        <div class="speaker-tile bg-white/10 border-2 border-dashed border-white/35 hover:bg-white/15 flex flex-col items-center justify-center p-4 text-center gap-2" onclick="openSpeakerModal()">
+          <i data-lucide="image-plus" class="w-9 h-9 text-white/80"></i>
+          <div class="text-sm font-light">スピーカー画像を追加</div>
+          <div class="text-[11px] text-white/60">D&amp;D・ファイル・URL対応</div>
+        </div>
+      ` : '';
+
+      container.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mt-3">
+          ${speakerTiles}
+          ${addTile}
+        </div>
+      `;
+
+      // ライブタイル自動スライド起動
+      const tracks = container.querySelectorAll('.speaker-tile .live-track');
+      tracks.forEach((track, i) => {
+        let flipped = false;
+        const timer = setInterval(() => {
+          flipped = !flipped;
+          track.style.transform = flipped ? 'translateY(-100%)' : 'translateY(0%)';
+        }, 4500 + (i % 4) * 1200);
+        currentSpeakersSlideTimers.push(timer);
+      });
+    }
+
+    /* =========================================================================
+       ナビゲーション
+       ========================================================================= */
+    function enterNode(id) {
+      if (navPath.length < 5) {
+        navPath.push(id);
+        renderView();
+      }
+    }
+
+    function goBack() {
+      if (navPath.length > 0) {
+        navPath.pop();
+        renderView();
+      }
+    }
+
+    function navigateToDepth(depth) {
+      navPath = navPath.slice(0, depth);
+      renderView();
+    }
+
+    function navigateToHome() {
+      navPath = [];
+      closeCharmBar();
+      closeAllFlyouts();
+      renderView();
+    }
+
+    /* =========================================================================
+       チャームバー & フライアウト制御
+       ========================================================================= */
+    function toggleCharmBar() {
+      document.getElementById('charm-bar').classList.toggle('open');
+    }
+    function closeCharmBar() {
+      document.getElementById('charm-bar').classList.remove('open');
+    }
+    function openFlyout(id) {
+      closeAllFlyouts();
+      closeCharmBar();
+      document.getElementById(id).classList.add('open');
+      if (id === 'search-flyout') {
+        setTimeout(() => document.getElementById('global-search-input').focus(), 200);
+      }
+    }
+    function closeAllFlyouts() {
+      document.querySelectorAll('.metro-flyout').forEach(el => el.classList.remove('open'));
+    }
+
+    /* =========================================================================
+       横断検索（駅名・路線名・会社名・メーカー・型番・メモ）
+       ========================================================================= */
+    function runGlobalSearch() {
+      const q = document.getElementById('global-search-input').value.trim().toLowerCase();
+      const box = document.getElementById('global-search-results');
+      if (!q) {
+        box.innerHTML = `<div class="text-xs text-white/50">キーワードを入力してください。</div>`;
+        return;
+      }
+
+      const results = [];
+      archiveData.regions.forEach(r => {
+        (r.types || []).forEach(t => {
+          (t.companies || []).forEach(c => {
+            (c.lines || []).forEach(l => {
+              (l.stations || []).forEach(s => {
+                const pathLabel = `${r.name} > ${t.name} > ${c.name} > ${l.name} > ${s.name}`;
+                const matchStation = s.name.toLowerCase().includes(q) || l.name.toLowerCase().includes(q) || c.name.toLowerCase().includes(q);
+                if (matchStation) {
+                  results.push({
+                    type: '駅',
+                    title: `${s.name} 駅`,
+                    sub: pathLabel,
+                    nav: [r.id, t.id, c.id, l.id, s.id],
+                    speakerId: null
+                  });
+                }
+                (s.speakers || []).forEach(spk => {
+                  const hay = `${spk.title} ${spk.maker} ${spk.model} ${spk.location} ${spk.notes}`.toLowerCase();
+                  if (hay.includes(q)) {
+                    results.push({
+                      type: 'スピーカー',
+                      title: `${spk.title} (${spk.maker || ''} ${spk.model || ''})`,
+                      sub: pathLabel,
+                      nav: [r.id, t.id, c.id, l.id, s.id],
+                      speakerId: spk.id
+                    });
+                  }
+                });
+              });
+            });
+          });
+        });
+      });
+
+      if (results.length === 0) {
+        box.innerHTML = `<div class="text-xs text-white/60">一致する結果が見つかりません。</div>`;
+        return;
+      }
+
+      box.innerHTML = results.map((res, idx) => `
+        <button onclick='jumpToSearchResult(${JSON.stringify(res.nav)}, ${res.speakerId ? JSON.stringify(res.speakerId) : 'null'})' class="w-full text-left p-3 bg-white/5 hover:bg-white/15 border border-white/15 transition-colors">
+          <div class="text-[10px] uppercase tracking-wider text-white/60">${res.type}</div>
+          <div class="text-sm font-normal">${escapeHtml(res.title)}</div>
+          <div class="text-[11px] text-white/60 truncate mt-0.5">${escapeHtml(res.sub)}</div>
+        </button>
+      `).join('');
+    }
+
+    function clearGlobalSearch() {
+      document.getElementById('global-search-input').value = '';
+      runGlobalSearch();
+    }
+
+    function jumpToSearchResult(pathArr, speakerId) {
+      navPath = [...pathArr];
+      closeAllFlyouts();
+      renderView();
+      if (speakerId) {
+        setTimeout(() => openLightbox(speakerId), 150);
+      }
+    }
+
+    /* =========================================================================
+       新規追加 / 編集 / 削除（現在の階層に応じてノードモーダル or スピーカーモーダル）
+       ========================================================================= */
+    function getCurrentLevelList() {
+      const level = navPath.length;
+      const ctx = resolveContext();
+      if (level === 0) return archiveData.regions;
+      if (level === 1 && ctx.region) return ctx.region.types;
+      if (level === 2 && ctx.type) return ctx.type.companies;
+      if (level === 3 && ctx.company) return ctx.company.lines;
+      if (level === 4 && ctx.line) return ctx.line.stations;
+      return null;
+    }
+
+    function openAddModalForCurrentLevel() {
+      if (!isAdmin) return;
+      closeCharmBar();
+      const level = navPath.length;
+      if (level === 5) {
+        openSpeakerModal();
+        return;
+      }
+      const titles = ['地方を追加', '鉄道会社の種類を追加', '鉄道会社を追加', '路線を追加', '駅を追加'];
+      const placeholders = ['例: 関東', '例: JR, 大手私鉄', '例: JR東日本, 東武鉄道', '例: 常磐線, 京葉線', '例: 馬橋, 舞浜'];
+      document.getElementById('node-edit-id').value = '';
+      document.getElementById('node-modal-title').textContent = titles[level];
+      document.getElementById('node-submit-btn').textContent = '追加する';
+      document.getElementById('node-name-input').value = '';
+      document.getElementById('node-name-input').placeholder = placeholders[level];
+      document.getElementById('node-modal').classList.remove('hidden');
+      document.getElementById('node-modal').classList.add('flex');
+      setTimeout(() => document.getElementById('node-name-input').focus(), 100);
+    }
+
+    function openEditNodeModal(nodeId) {
+      if (!isAdmin) return;
+      const list = getCurrentLevelList();
+      if (!list) return;
+      const node = list.find(item => item.id === nodeId);
+      if (!node) return;
+
+      const titles = ['地方を編集', '鉄道会社の種類を編集', '鉄道会社を編集', '路線を編集', '駅を編集'];
+      document.getElementById('node-edit-id').value = node.id;
+      document.getElementById('node-modal-title').textContent = titles[navPath.length] || '名前・色を変更';
+      document.getElementById('node-submit-btn').textContent = '保存する';
+      document.getElementById('node-name-input').value = node.name;
+      document.getElementById('node-color-input').value = node.color || '#0072c6';
+      document.getElementById('node-modal').classList.remove('hidden');
+      document.getElementById('node-modal').classList.add('flex');
+      setTimeout(() => document.getElementById('node-name-input').focus(), 100);
+    }
+
+    function deleteNode(nodeId) {
+      if (!isAdmin) return;
+      const list = getCurrentLevelList();
+      if (!list) return;
+      const node = list.find(item => item.id === nodeId);
+      if (!node) return;
+
+      const spkCount = countSpeakersInNode(node, navPath.length);
+      const msg = spkCount > 0
+        ? `「${node.name}」を削除しますか？中にある ${spkCount} 件のスピーカー画像や下の階層もすべて削除されます。`
+        : `「${node.name}」を削除してもよろしいですか？`;
+
+      openConfirmDialog(msg, () => {
+        const idx = list.findIndex(item => item.id === nodeId);
+        if (idx !== -1) {
+          list.splice(idx, 1);
+          saveData();
+          renderView();
+          showToast(`「${node.name}」を削除しました`);
+        }
+      });
+    }
+
+    function closeNodeModal() {
+      document.getElementById('node-modal').classList.add('hidden');
+      document.getElementById('node-modal').classList.remove('flex');
+    }
+
+    function submitNodeForm(e) {
+      e.preventDefault();
+      if (!isAdmin) return;
+      const editId = document.getElementById('node-edit-id').value;
+      const name = document.getElementById('node-name-input').value.trim();
+      const color = document.getElementById('node-color-input').value;
+      if (!name) return;
+
+      const level = navPath.length;
+      const list = getCurrentLevelList();
+      if (!list) return;
+
+      if (editId) {
+        const node = list.find(item => item.id === editId);
+        if (node) {
+          node.name = name;
+          node.color = color;
+          saveData();
+          closeNodeModal();
+          renderView();
+          showToast(`「${name}」に更新しました`);
+        }
+        return;
+      }
+
+      const newId = 'node-' + Date.now().toString(36);
+
+      if (level === 0) list.push({ id: newId, name, color, types: [] });
+      else if (level === 1) list.push({ id: newId, name, color, companies: [] });
+      else if (level === 2) list.push({ id: newId, name, color, lines: [] });
+      else if (level === 3) list.push({ id: newId, name, color, stations: [] });
+      else if (level === 4) list.push({ id: newId, name, color, speakers: [] });
+
+      saveData();
+      closeNodeModal();
+      renderView();
+      showToast(`「${name}」を追加しました`);
+    }
+
+    /* =========================================================================
+       スピーカー画像 追加 / 編集モーダル
+       ========================================================================= */
+    function openSpeakerModal(editSpeaker = null) {
+      if (!isAdmin) return;
+      uploadedSpeakerDataUrl = '';
+      document.getElementById('spk-edit-id').value = editSpeaker ? editSpeaker.id : '';
+      document.getElementById('speaker-modal-title').textContent = editSpeaker ? 'スピーカー画像を編集' : 'スピーカー画像を追加';
+      document.getElementById('spk-title').value = editSpeaker ? editSpeaker.title : '';
+      document.getElementById('spk-maker').value = editSpeaker ? (editSpeaker.maker || '') : '';
+      document.getElementById('spk-model').value = editSpeaker ? (editSpeaker.model || '') : '';
+      document.getElementById('spk-location').value = editSpeaker ? (editSpeaker.location || '') : '';
+      document.getElementById('spk-notes').value = editSpeaker ? (editSpeaker.notes || '') : '';
+
+      const isDataUrl = editSpeaker && editSpeaker.imageUrl && editSpeaker.imageUrl.startsWith('data:');
+      document.getElementById('spk-image-url').value = editSpeaker && !isDataUrl ? (editSpeaker.imageUrl || '') : '';
+      if (isDataUrl) uploadedSpeakerDataUrl = editSpeaker.imageUrl;
+
+      if (editSpeaker && editSpeaker.imageUrl) {
+        showSpeakerPreview(editSpeaker.imageUrl);
+      } else {
+        document.getElementById('spk-preview-box').classList.add('hidden');
+      }
+
+      document.getElementById('speaker-modal').classList.remove('hidden');
+      document.getElementById('speaker-modal').classList.add('flex');
+    }
+
+    function closeSpeakerModal() {
+      document.getElementById('speaker-modal').classList.add('hidden');
+      document.getElementById('speaker-modal').classList.remove('flex');
+    }
+
+    function handleSpeakerFileSelect(e) {
+      const file = e.target.files[0];
+      if (file) readSpeakerFile(file);
+    }
+
+    function readSpeakerFile(file) {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        uploadedSpeakerDataUrl = ev.target.result;
+        document.getElementById('spk-image-url').value = '';
+        showSpeakerPreview(uploadedSpeakerDataUrl);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function updateSpeakerPreview() {
+      const url = document.getElementById('spk-image-url').value.trim();
+      if (url) {
+        uploadedSpeakerDataUrl = '';
+        showSpeakerPreview(url);
+      } else if (!uploadedSpeakerDataUrl) {
+        document.getElementById('spk-preview-box').classList.add('hidden');
+      }
+    }
+
+    function showSpeakerPreview(src) {
+      document.getElementById('spk-preview-img').src = src;
+      document.getElementById('spk-preview-box').classList.remove('hidden');
+    }
+
+    function submitSpeakerForm(e) {
+      e.preventDefault();
+      if (!isAdmin) return;
+      const ctx = resolveContext();
+      if (!ctx.station) return;
+
+      const editId = document.getElementById('spk-edit-id').value;
+      const title = document.getElementById('spk-title').value.trim();
+      const maker = document.getElementById('spk-maker').value.trim();
+      const model = document.getElementById('spk-model').value.trim();
+      const location = document.getElementById('spk-location').value.trim();
+      const notes = document.getElementById('spk-notes').value.trim();
+      const urlInput = document.getElementById('spk-image-url').value.trim();
+      const finalImg = uploadedSpeakerDataUrl || urlInput;
+
+      if (editId) {
+        const idx = ctx.station.speakers.findIndex(s => s.id === editId);
+        if (idx !== -1) {
+          ctx.station.speakers[idx] = {
+            ...ctx.station.speakers[idx],
+            title, maker, model, location, notes,
+            imageUrl: finalImg || ctx.station.speakers[idx].imageUrl
+          };
+          showToast('スピーカー情報を更新しました');
+        }
+      } else {
+        ctx.station.speakers.unshift({
+          id: 'spk-' + Date.now().toString(36),
+          title, maker, model, location, notes,
+          imageUrl: finalImg
+        });
+        showToast('スピーカー画像を追加しました');
+      }
+
+      saveData();
+      closeSpeakerModal();
+      renderView();
+      if (activeLightboxSpeakerId && editId === activeLightboxSpeakerId) {
+        openLightbox(activeLightboxSpeakerId);
+      }
+    }
+
+    /* =========================================================================
+       ライトボックス / 詳細ビュー
+       ========================================================================= */
+    function openLightbox(speakerId) {
+      const ctx = resolveContext();
+      if (!ctx.station) return;
+      const spk = ctx.station.speakers.find(s => s.id === speakerId);
+      if (!spk) return;
+      activeLightboxSpeakerId = speakerId;
+
+      document.getElementById('lb-subtitle').textContent = `${ctx.company.name} / ${ctx.line.name} / ${ctx.station.name} 駅`;
+      document.getElementById('lb-title').textContent = spk.title;
+      document.getElementById('lb-maker').textContent = spk.maker || '未登録';
+      document.getElementById('lb-model').textContent = spk.model || '未登録';
+      document.getElementById('lb-location').textContent = spk.location || '未登録';
+      document.getElementById('lb-notes').textContent = spk.notes || 'メモは登録されていません。';
+
+      const wrap = document.getElementById('lb-image-wrap');
+      wrap.innerHTML = spk.imageUrl
+        ? `<img src="${spk.imageUrl}" alt="${escapeHtml(spk.title)}" class="w-full h-full object-contain" />`
+        : generateStationSpeakerSVG(spk.maker, '#141e28');
+
+      document.getElementById('lightbox-modal').classList.remove('hidden');
+      document.getElementById('lightbox-modal').classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeLightbox() {
+      document.getElementById('lightbox-modal').classList.add('hidden');
+      document.getElementById('lightbox-modal').classList.remove('flex');
+      activeLightboxSpeakerId = null;
+    }
+
+    function editLightboxSpeaker() {
+      if (!isAdmin) return;
+      const ctx = resolveContext();
+      if (!ctx.station || !activeLightboxSpeakerId) return;
+      const spk = ctx.station.speakers.find(s => s.id === activeLightboxSpeakerId);
+      if (spk) openSpeakerModal(spk);
+    }
+
+    function deleteLightboxSpeaker() {
+      if (!isAdmin) return;
+      const ctx = resolveContext();
+      if (!ctx.station || !activeLightboxSpeakerId) return;
+      openConfirmDialog('このスピーカー画像を削除してもよろしいですか？', () => {
+        ctx.station.speakers = ctx.station.speakers.filter(s => s.id !== activeLightboxSpeakerId);
+        saveData();
+        closeLightbox();
+        renderView();
+        showToast('スピーカー画像を削除しました');
+      });
+    }
+
+    /* =========================================================================
+       エクスポート / インポート / リセット
+       ========================================================================= */
+    function exportDataJson() {
+      const jsonStr = JSON.stringify(archiveData, null, 2);
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `station_speaker_archive_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('JSONファイルをエクスポートしました');
+    }
+
+    function importDataJson(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!parsed || !Array.isArray(parsed.regions)) {
+            showToast('JSON形式が正しくありません');
+            return;
+          }
+          archiveData = parsed;
+          navPath = [];
+          saveData();
+          closeAllFlyouts();
+          renderView();
+          showToast('JSONデータから復元しました');
+        } catch (err) {
+          showToast('JSONファイルの読み込みに失敗しました');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetToDefaultData() {
+      archiveData = createDefaultData();
+      navPath = [];
+      saveData();
+      closeAllFlyouts();
+      renderView();
+      showToast('初期サンプルデータに戻しました');
+    }
+
+    /* =========================================================================
+       イベント & ユーティリティ
+       ========================================================================= */
+    function setupEvents() {
+      const hotspot = document.getElementById('charm-hotspot');
+      const charmBar = document.getElementById('charm-bar');
+      hotspot.addEventListener('mouseenter', () => charmBar.classList.add('open'));
+      charmBar.addEventListener('mouseleave', () => charmBar.classList.remove('open'));
+
+      // 画像ドラッグ＆ドロップ
+      const dz = document.getElementById('spk-drop-zone');
+      ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => {
+        e.preventDefault();
+        dz.classList.add('dragover');
+      }));
+      ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => {
+        e.preventDefault();
+        dz.classList.remove('dragover');
+      }));
+      dz.addEventListener('drop', e => {
+        const file = e.dataTransfer.files[0];
+        if (file && file.type.startsWith('image/')) readSpeakerFile(file);
+      });
+
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+          closeAllFlyouts();
+          closeCharmBar();
+          closeNodeModal();
+          closeSpeakerModal();
+          closeAdminLoginModal();
+          closeLightbox();
+          closeConfirmDialog();
+        }
+      });
+    }
+
+    function openConfirmDialog(msg, onOk) {
+      document.getElementById('confirm-message').textContent = msg;
+      confirmCallback = onOk;
+      document.getElementById('confirm-ok-btn').onclick = () => {
+        if (confirmCallback) confirmCallback();
+        closeConfirmDialog();
+      };
+      document.getElementById('confirm-modal').classList.remove('hidden');
+      document.getElementById('confirm-modal').classList.add('flex');
+    }
+
+    function closeConfirmDialog() {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      document.getElementById('confirm-modal').classList.remove('flex');
+      confirmCallback = null;
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = 'metro-toast';
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 2800);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+  </script>
+</body>
+</html>
